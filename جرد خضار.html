@@ -1,0 +1,217 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>نظام جرد خير الشام - النسخة النهائية</title>
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@300;400;600;700;900&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --primary: #10b981;
+            --primary-dark: #059669;
+            --secondary: #64748b;
+            --dark: #0f172a;
+            --danger: #ef4444;
+            --white: #ffffff;
+        }
+
+        body { font-family: 'Cairo', sans-serif; background-color: #f1f5f9; margin: 0; color: var(--dark); padding-bottom: 50px; }
+        
+        /* التنسيق العلوي */
+        .header { background: var(--dark); color: white; padding: 1rem; text-align: center; border-bottom: 4px solid var(--primary); }
+        .header h1 { margin: 0; font-size: 1.5rem; }
+
+        .container { max-width: 950px; margin: 20px auto; padding: 0 15px; }
+
+        /* لوحة الإحصائيات */
+        .stats-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 15px; margin-bottom: 20px; }
+        .stat-card { background: white; padding: 10px; border-radius: 12px; text-align: center; box-shadow: 0 2px 4px rgba(0,0,0,0.05); border-bottom: 3px solid var(--primary); }
+        .stat-card h3 { margin: 0; font-size: 11px; color: var(--secondary); }
+        .stat-card p { margin: 5px 0 0; font-size: 18px; font-weight: 900; }
+
+        .card { background: var(--white); border-radius: 16px; padding: 25px; box-shadow: 0 10px 15px -3px rgba(0,0,0,0.1); }
+
+        .form-grid { display: grid; grid-template-columns: 2fr 1fr 1fr auto; gap: 10px; background: #f8fafc; padding: 15px; border-radius: 12px; margin-bottom: 20px; }
+        input, select { padding: 10px; border: 2px solid #e2e8f0; border-radius: 8px; font-family: 'Cairo'; outline: none; }
+
+        .btn { padding: 10px 20px; border: none; border-radius: 8px; font-family: 'Cairo'; font-weight: 700; cursor: pointer; }
+        .btn-add { background: var(--primary); color: white; height: 45px; }
+        
+        /* البحث والجدول */
+        .search-box { width: 100%; padding: 12px; margin-bottom: 15px; border: 2px solid #ddd; border-radius: 10px; font-family: 'Cairo'; box-sizing: border-box; }
+        table { width: 100%; border-collapse: collapse; }
+        th { padding: 12px; background: #f8fafc; color: var(--secondary); text-align: center; font-size: 13px; }
+        td { padding: 10px; text-align: center; border-bottom: 1px solid #eee; }
+        .badge-qty { font-weight: 900; font-size: 16px; background: #f1f5f9; padding: 2px 10px; border-radius: 6px; }
+
+        /* تصميم ترويسة الطباعة المخفي في المتصفح */
+        #print-only-header { display: none; }
+
+        @media print {
+            .no-print { display: none !important; }
+            #print-only-header { 
+                display: block !important; 
+                text-align: right; 
+                border-bottom: 2px solid #000; 
+                margin-bottom: 20px; 
+                padding-bottom: 10px;
+            }
+            .print-title { font-size: 18pt; font-weight: 900; margin: 0; }
+            .print-sub { font-size: 9pt; color: #333; margin-top: 5px; }
+            @page { size: A4; margin: 0.5cm; }
+            body { background: white; }
+            table { border: 1px solid #000; width: 100%; }
+            th, td { border: 1px solid #000; padding: 6px; font-size: 12pt; font-weight: bold; }
+            tr { height: 32px; }
+        }
+    </style>
+</head>
+<body>
+
+<div class="header no-print">
+    <h1>نظام جرد خير الشام</h1>
+</div>
+
+<div class="container">
+    <div id="print-only-header">
+        <div style="display: flex; justify-content: space-between; align-items: flex-end;">
+            <div>
+                <h2 class="print-title">مؤسسة خير الشام التجارية</h2>
+                <p style="margin: 0; font-weight: bold;">قسم جرد الخضار</p>
+            </div>
+            <div class="print-sub" id="full-timestamp"></div>
+        </div>
+    </div>
+
+    <div class="stats-grid no-print">
+        <div class="stat-card"><h3>إجمالي الأصناف</h3><p id="stat-all">0</p></div>
+        <div class="stat-card"><h3>خضروات</h3><p id="stat-veg">0</p></div>
+        <div class="stat-card"><h3>فواكه</h3><p id="stat-fruit">0</p></div>
+        <div class="stat-card"><h3>ورقيات</h3><p id="stat-herbs">0</p></div>
+    </div>
+
+    <div class="card">
+        <div class="form-grid no-print">
+            <select id="itemCat" onchange="updateSuggestions()">
+                <option value="خضار">🥦 خضروات</option>
+                <option value="فواكه">🍎 فواكه</option>
+                <option value="حشائش">🌿 ورقيات</option>
+            </select>
+            <input type="text" id="itemName" list="itemsList" placeholder="اسم الصنف...">
+            <datalist id="itemsList"></datalist>
+            <input type="number" id="itemQty" placeholder="الكمية">
+            <button class="btn btn-add" onclick="addItem()">إضافة</button>
+        </div>
+
+        <input type="text" id="searchInput" class="search-box no-print" placeholder="🔍 ابحث هنا..." onkeyup="render()">
+
+        <div class="no-print" style="display:flex; gap:10px; margin-bottom:15px">
+            <button class="btn" onclick="printDoc()" style="background:var(--dark); color:white; flex:1">🖨️ طباعة الفاتورة</button>
+            <button class="btn" onclick="exportExcel()" style="background:#2563eb; color:white; flex:1">📊 تصدير Excel</button>
+        </div>
+
+        <table>
+            <thead>
+                <tr>
+                    <th style="width:40px">#</th>
+                    <th style="text-align:right">الصنف</th>
+                    <th>التصنيف</th>
+                    <th>الكمية</th>
+                    <th class="no-print">إجراء</th>
+                </tr>
+            </thead>
+            <tbody id="tableBody"></tbody>
+        </table>
+    </div>
+</div>
+
+<script>
+    const inventoryData = {
+        "خضار": ["بندورة", "خيار", "بطاطا", "بصل يابس", "بصل أخضر", "ثوم", "ليمون", "فليفلة حلوة", "فليفلة حارة", "باذنجان", "كوسا", "جزر", "زهرة", "ملفوف", "فاصولياء", "بامياء"],
+        "فواكه": ["تفاح", "موز", "برتقال", "مندلينا", "كليمنتينا", "فريز", "كرز", "دراق", "عنب", "بطيخ"],
+        "حشائش": ["بقدونس", "نعناع", "كزبرة", "خس", "جرجير", "سلق", "سبانخ", "زعتر أخضر"]
+    };
+
+    let db = JSON.parse(localStorage.getItem('shamm_final_v4')) || [];
+    let audioCtx;
+
+    function playSound(f) {
+        if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        const o = audioCtx.createOscillator(); const g = audioCtx.createGain();
+        o.connect(g); g.connect(audioCtx.destination);
+        o.frequency.setValueAtTime(f, audioCtx.currentTime);
+        g.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.2);
+        o.start(); o.stop(audioCtx.currentTime + 0.2);
+    }
+
+    function updateSuggestions() {
+        const cat = document.getElementById('itemCat').value;
+        document.getElementById('itemsList').innerHTML = inventoryData[cat].map(i => `<option value="${i}">`).join('');
+    }
+
+    function addItem() {
+        const name = document.getElementById('itemName').value;
+        const qty = document.getElementById('itemQty').value;
+        const cat = document.getElementById('itemCat').value;
+        if(!name || !qty) { playSound(200); return; }
+        db.unshift({ name, qty, cat });
+        save(); playSound(880);
+        document.getElementById('itemName').value = '';
+        document.getElementById('itemQty').value = '';
+        document.getElementById('itemName').focus();
+    }
+
+    function render() {
+        const searchTerm = document.getElementById('searchInput').value.toLowerCase();
+        const filtered = db.filter(item => item.name.toLowerCase().includes(searchTerm));
+        
+        document.getElementById('tableBody').innerHTML = filtered.map((item, i) => `
+            <tr>
+                <td>${i + 1}</td>
+                <td style="text-align:right; font-weight:bold">${item.name}</td>
+                <td>${item.cat}</td>
+                <td><span class="badge-qty">${item.qty}</span></td>
+                <td class="no-print">
+                    <button onclick="editQty(${db.indexOf(item)})" style="background:none; border:none; cursor:pointer">✏️</button>
+                    <button onclick="deleteItem(${db.indexOf(item)})" style="background:none; border:none; color:red; cursor:pointer">✕</button>
+                </td>
+            </tr>
+        `).join('');
+
+        document.getElementById('stat-all').innerText = db.length;
+        document.getElementById('stat-veg').innerText = db.filter(i => i.cat === 'خضار').length;
+        document.getElementById('stat-fruit').innerText = db.filter(i => i.cat === 'فواكه').length;
+        document.getElementById('stat-herbs').innerText = db.filter(i => i.cat === 'حشائش').length;
+    }
+
+    function editQty(index) {
+        const n = prompt("الكمية الجديدة:", db[index].qty);
+        if (n !== null && n !== "") { db[index].qty = n; save(); playSound(600); }
+    }
+
+    function deleteItem(i) { if(confirm("حذف؟")) { db.splice(i, 1); save(); } }
+    function save() { localStorage.setItem('shamm_final_v4', JSON.stringify(db)); render(); }
+
+    function printDoc() {
+        const now = new Date();
+        const dateStr = now.toLocaleDateString('ar-EG', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' });
+        const timeStr = now.toLocaleTimeString('ar-EG', { hour: '2-digit', minute: '2-digit' });
+        document.getElementById('full-timestamp').innerText = `تاريخ الجرد: ${dateStr} | الوقت: ${timeStr}`;
+        window.print();
+    }
+
+    function exportExcel() {
+        let csv = "\uFEFFالرقم,الصنف,التصنيف,الكمية\n";
+        db.forEach((item, i) => csv += `${i+1},${item.name},${item.cat},${item.qty}\n`);
+        const link = document.createElement("a");
+        link.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8;' }));
+        link.download = "جرد_خير_الشام.csv"; link.click();
+    }
+
+    document.getElementById('itemName').addEventListener('keypress', e => e.key === 'Enter' && document.getElementById('itemQty').focus());
+    document.getElementById('itemQty').addEventListener('keypress', e => e.key === 'Enter' && addItem());
+
+    updateSuggestions(); render();
+</script>
+</body>
+</html>
